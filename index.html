@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>음악 추천 프로그램 🎵</title>
+    <!-- 구글 폰트 불러오기: 동글동글하고 귀여운 한국어 폰트 'Gowun Dodum'과 깔끔한 영문 폰트 'Nunito' -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================
+           1. CSS 변수 및 기본 초기화 (Design System)
+           ========================================== */
+        :root {
+            /* 파스텔 톤의 브랜드 색상 설정 */
+            --bg-gradient: linear-gradient(135deg, #FFE5EC 0%, #F0E6FF 50%, #E8F0FE 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(255, 255, 255, 0.5);
+            --text-main: #333333;
+            --text-sub: #666666;
+            --primary: #A29BFE;
+            --primary-hover: #6C5CE7;
+            
+            /* 장르별 시그니처 색상 (귀여운 파스텔 톤) */
+            --color-hiphop: #FFD29D;
+            --color-kpop: #FFAAA6;
+            --color-pop: #D3C4E3;
+            --color-rock: #A8DADC;
+            --color-classic: #E2DBD5;
+            --color-trot: #FEE180;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            /* 폰트 적용 (한국어는 Gowun Dodum, 영문/숫자는 Nunito 선호) */
+            font-family: 'Gowun Dodum', 'Nunito', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* ==========================================
+           2. 메인 카드 레이아웃 (Glassmorphism)
+           ========================================== */
+        .container {
+            width: 100%;
+            max-width: 520px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 32px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 50px rgba(162, 155, 254, 0.15);
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        header {
+            margin-bottom: 30px;
+        }
+
+        .main-title {
+            font-size: 2.2rem;
+            color: #4A3F6D;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .main-title span {
+            display: inline-block;
+            animation: wave 2s infinite ease-in-out;
+        }
+
+        /* 타이틀 음표 애니메이션 */
+        @keyframes wave {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(10deg); }
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            color: var(--text-sub);
+            font-weight: 400;
+            background: rgba(162, 155, 254, 0.1);
+            padding: 6px 16px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* ==========================================
+           3. 장르 선택 버튼 영역
+           ========================================== */
+        .genre-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+
+        /* 공통 버튼 스타일 */
+        .btn {
+            border: none;
+            outline: none;
+            padding: 16px 20px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            color: #3f375c;
+        }
+
+        /* 버튼 위에 올라갔을 때(Hover)와 눌렀을 때(Active) 효과 */
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.15);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover::after {
+            opacity: 1;
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 버튼별 고유 색상 및 아이콘 크기 지정 */
+        .btn-hiphop { background-color: var(--color-hiphop); }
+        .btn-kpop { background-color: var(--color-kpop); }
+        .btn-pop { background-color: var(--color-pop); }
+        .btn-rock { background-color: var(--color-rock); }
+        .btn-classic { background-color: var(--color-classic); }
+        .btn-trot { background-color: var(--color-trot); }
+
+        .btn-emoji {
+            font-size: 1.8rem;
+            transition: transform 0.3s ease;
+        }
+
+        .btn:hover .btn-emoji {
+            transform: scale(1.2) rotate(5deg);
+        }
+
+        /* ==========================================
+           4. 추천 결과 화면 스타일
+           ========================================== */
+        .result-wrapper {
+            margin-top: 10px;
+            display: none; /* 기본적으로는 숨겨둠 */
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 활성화되었을 때 부드럽게 나타나는 애니메이션 클래스 */
+        .result-wrapper.show {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result-card {
+            background: #FFFFFF;
+            border-radius: 24px;
+            padding: 30px 24px;
+            border: 1px dashed rgba(162, 155, 254, 0.4);
+            position: relative;
+            box-shadow: 0 10px 25px rgba(162, 155, 254, 0.05);
+            margin-bottom: 25px;
+        }
+
+        /* 결과 카드 위 장르 배지 */
+        .genre-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            color: #3f375c;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .music-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #2D3436;
+            margin-bottom: 8px;
+            line-height: 1.3;
+            word-break: keep-all;
+        }
+
+        .music-artist {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #6C5CE7;
+            margin-bottom: 20px;
+        }
+
+        .music-comment {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-sub);
+            background: #FAFAFC;
+            padding: 16px 20px;
+            border-radius: 16px;
+            word-break: keep-all;
+            position: relative;
+        }
+
+        .music-comment::before {
+            content: "💬";
+            display: block;
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+        }
+
+        /* ==========================================
+           5. 기능 및 새로고침 버튼
+           ========================================== */
+        .action-area {
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-refresh {
+            background: linear-gradient(135deg, #A29BFE 0%, #6C5CE7 100%);
+            color: white;
+            padding: 14px 28px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(108, 92, 231, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-refresh:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 12px 25px rgba(108, 92, 231, 0.45);
+        }
+
+        .btn-refresh:active {
+            transform: translateY(-1px) scale(1);
+        }
+
+        .refresh-icon {
+            font-size: 1.2rem;
+            transition: transform 0.5s ease;
+        }
+
+        .btn-refresh:hover .refresh-icon {
+            transform: rotate(360deg);
+        }
+
+        /* ==========================================
+           6. 반응형 레이아웃 디자인 (Mobile 최적화)
+           ========================================== */
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            .main-title {
+                font-size: 1.8rem;
+            }
+
+            .genre-grid {
+                gap: 10px;
+            }
+
+            .btn {
+                padding: 14px 16px;
+                font-size: 1rem;
+            }
+
+            .btn-emoji {
+                font-size: 1.5rem;
+            }
+
+            .music-title {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 메인 컨테이너 카드 -->
+    <div class="container">
+        <!-- 상단 헤더 영역 -->
+        <header>
+            <h1 class="main-title"><span>🎵</span> 음악 추천 프로그램</h1>
+            <p class="subtitle" id="instruction">원하는 장르를 선택하세요</p>
+        </header>
+
+        <!-- 중단 장르 선택 버튼 목록 -->
+        <section class="genre-grid">
+            <button class="btn btn-hiphop" onclick="selectGenre('힙합')">
+                <span class="btn-emoji">😎</span>
+                <span>힙합</span>
+            </button>
+            <button class="btn btn-kpop" onclick="selectGenre('케이팝')">
+                <span class="btn-emoji">✨</span>
+                <span>케이팝</span>
+            </button>
+            <button class="btn btn-pop" onclick="selectGenre('팝')">
+                <span class="btn-emoji">🎧</span>
+                <span>팝</span>
+            </button>
+            <button class="btn btn-rock" onclick="selectGenre('락')">
+                <span class="btn-emoji">🎸</span>
+                <span>락</span>
+            </button>
+            <button class="btn btn-classic" onclick="selectGenre('클래식')">
+                <span class="btn-emoji">🎻</span>
+                <span>클래식</span>
+            </button>
+            <button class="btn btn-trot" onclick="selectGenre('트로트')">
+                <span class="btn-emoji">🎤</span>
+                <span>트로트</span>
+            </button>
+        </section>
+
+        <!-- 하단 음악 추천 결과 표시 영역 (기본 상태는 숨김) -->
+        <section class="result-wrapper" id="resultWrapper">
+            <div class="result-card">
+                <!-- 어떤 장르가 선택되었는지 보여주는 배지 -->
+                <span class="genre-badge" id="resultGenreBadge">장르</span>
+                <!-- 추천된 곡명 -->
+                <h2 class="music-title" id="resultTitle">곡 제목</h2>
+                <!-- 추천된 아티스트명 -->
+                <div class="music-artist" id="resultArtist">아티스트</div>
+                <!-- 노래 소개 코멘트 -->
+                <p class="music-comment" id="resultComment">추천 코멘트</p>
+            </div>
+
+            <!-- 새로고침 버튼 영역 -->
+            <div class="action-area">
+                <button class="btn-refresh" onclick="recommendMusic(currentGenre)">
+                    <span class="refresh-icon">🔄</span> 다른 노래 추천받기
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- JS 로직 구동 코드 -->
+    <script>
+        /* ==========================================
+           1. 음악 데이터 베이스 (Music Database)
+           ========================================== */
+        const musicData = {
+            "힙합": [
+                { title: "Dali, Van, Picasso", artist: "빈지노", comment: "예술적인 비트와 시적인 가사가 돋보이는 명곡이에요. 미술관에 온 듯한 풍성한 감성을 느껴보세요!" },
+                { title: "죽일 놈", artist: "다이나믹 듀오", comment: "한국 힙합의 황금기를 장식한 전설의 곡! 중독성 강한 멜로디와 솔직한 가사가 귀를 사로잡습니다." },
+                { title: "우산", artist: "에픽하이", comment: "비 오는 날 들으면 가슴 한구석이 몽글몽글해지는, 감성 힙합의 완벽한 대명사 같은 노래예요." },
+                { title: "Artist", artist: "지코", comment: "유쾌하고 신나는 에너지가 가득! 지친 일상을 깨우고 오늘 하루 주인공이 된 기분을 느껴보세요." },
+                { title: "METEOR", artist: "창모", comment: "듣기만 해도 가슴이 웅장해지는 비트와 밤하늘 유성처럼 빛나는 멜로디의 랩을 감상해보세요." }
+            ],
+            "케이팝": [
+                { title: "Ditto", artist: "NewJeans", comment: "몽환적이면서도 아련한 청춘의 겨울 감성! 첫 소절을 듣는 순간 아스라한 옛 기억 속으로 소환됩니다." },
+                { title: "I AM", artist: "IVE", comment: "자신감 넘치는 가사와 벅차오르는 사운드! 스스로를 사랑하는 긍정 에너지를 가득 충전하고 싶을 때 강추해요." },
+                { title: "봄날", artist: "BTS", comment: "아름다운 서정성과 그리움의 정서를 시적으로 담아낸 곡. 소중한 누군가에게 건네는 따뜻한 위로 같은 선율입니다." },
+                { title: "Lovesick Girls", artist: "BLACKPINK", comment: "상처를 딛고도 다시 나아가는 당당함을 경쾌하게 풀어낸, 질주감 넘치고 시원한 걸그룹 명곡입니다." },
+                { title: "Supernova", artist: "aespa", comment: "강렬하고 중독성 있는 일렉트로닉 사운드! 외계의 신선한 자극을 원한다면 이 우주적 스케일의 비트에 몸을 맡겨봐요." }
+            ],
+            "팝": [
+                { title: "Cruel Summer", artist: "Taylor Swift", comment: "여름날의 짜릿함과 아련함이 공존하는 청량하고 세련된 사운드. 듣는 것만으로도 가슴이 뻥 뚫려요!" },
+                { title: "yes, and?", artist: "Ariana Grande", comment: "타인의 시선에서 벗어나 나다움을 자유롭게 표현하는 쿨함! 어깨가 절로 들썩이는 하우스 팝 음악입니다." },
+                { title: "Blinding Lights", artist: "The Weeknd", comment: "80년대 복고풍 레트로 신스팝 감성을 세련되게 재해석하여 드라이브나 기분 전환 시 최고의 몰입감을 선사합니다." },
+                { title: "bad guy", artist: "Billie Eilish", comment: "조용히 속삭이는 목소리와 미니멀하지만 묵직한 베이스 비트가 신선하고도 강렬한 느낌을 주는 독창적인 팝입니다." },
+                { title: "Levitating", artist: "Dua Lipa", comment: "우주를 둥둥 떠다니는 기분! 펑키한 베이스 라인과 신나는 디스코 리듬이 일상에 활기를 불어넣어 줍니다." }
+            ],
+            "락": [
+                { title: "Bohemian Rhapsody", artist: "Queen", comment: "한 편의 대서사 오페라를 감상하듯 변주되는 멜로디. 락 역사상 가장 창조적이고 위대한 명곡 중 하나입니다." },
+                { title: "Don't Look Back in Anger", artist: "Oasis", comment: "과거의 아픔은 뒤돌아보지 말자는 든든한 위로의 찬가. 도입부 피아노부터 후반부 떼창까지 가슴이 뜨거워집니다." },
+                { title: "Smells Like Teen Spirit", artist: "Nirvana", comment: "90년대 얼터너티브 락 시대를 폭발적으로 연 곡! 거칠고 날것 그대로의 날카로운 분노와 에너지를 제대로 맛보세요." },
+                { title: "Believer", artist: "Imagine Dragons", comment: "웅장한 퍼커션 소리와 보컬의 단단한 발성이 심장 박동을 극대화시키는, 듣는 즉시 힘이 솟구치는 트랙입니다." },
+                { title: "Viva La Vida", artist: "Coldplay", comment: "화려한 오케스트라 현악 세션과 역사적 비유가 담긴 가사. 마치 옛 왕국의 드라마틱한 명장면 속에 서 있는 듯한 느낌을 줍니다." }
+            ],
+            "클래식": [
+                { title: "Symphony No.5 (운명)", artist: "Beethoven", comment: "콰콰콰쾅! 하는 운명의 문을 두드리는 소리. 삶의 가혹한 시련을 극복해내는 고결하고 웅장한 의지를 건네줍니다." },
+                { title: "Eine kleine Nachtmusik", artist: "Mozart", comment: "'소야곡'이라는 이름 그대로, 가벼우면서도 굉장히 맑고 경쾌하게 흘러가 언제 들어도 기분 좋은 미소가 지어집니다." },
+                { title: "Nocturne Op.9 No.2", artist: "Chopin", comment: "은은한 촛불 켠 밤처럼 서정적이고 감미로운 피아노 독주곡. 바쁜 하루 끝에 지친 마음을 따뜻하고 편안하게 다독여 줍니다." },
+                { title: "Four Seasons (사계 중 '봄')", artist: "Vivaldi", comment: "파릇파릇 새싹이 돋아나고 새들이 지저귀는 봄날의 생명력을 생생하고 찬란한 바이올린 기교로 완성한 명작입니다." },
+                { title: "Clair de Lune (달빛)", artist: "Debussy", comment: "고요한 강물 위에 비치는 부드러운 달빛을 닮은 몽환적 선율. 영혼을 정화해 주는 신비로운 인상주의 클래식입니다." }
+            ],
+            "트로트": [
+                { title: "이제 나만 믿어요", artist: "임영웅", comment: "마음을 따뜻하게 녹이는 깊은 울림의 보컬과 감동적인 가사로 든든하고 소중한 위로를 전해 줍니다." },
+                { title: "어머나", artist: "장윤정", comment: "전 국민의 콧노래를 자아냈던 원조 히트곡! 귀여운 가사와 콧소리 섞인 애교 넘치는 가창이 매력적이에요." },
+                { title: "사랑의 배터리", artist: "홍진영", comment: "지친 일상에 방전된 에너지를 급속으로 가득 채워주는, 흥겹고 긍정적인 파워 비타민 트로트입니다." },
+                { title: "가인이어라", artist: "송가인", comment: "듣는 순간 가슴이 뻥 뚫리는 시원한 판소리 기반의 가창력! 진한 울림의 정통 트로트 매력을 느껴보세요." },
+                { title: "테스형!", artist: "나훈아", comment: "세상살이 힘든 고민을 소크라테스 형에게 묻는 유쾌하면서도 깊이 있는 해학! 웅장하고 호쾌한 퍼포먼스도 떠올리며 들어보세요." }
+            ]
+        };
+
+        /* ==========================================
+           2. 상태 관리 변수 (State Variables)
+           ========================================== */
+        let currentGenre = "";  // 현재 선택된 장르를 저장해두는 변수
+        let lastRecommendedMusic = null; // 같은 노래가 연속으로 나오는 것을 막기 위해 이전 추천곡 정보를 저장
+
+        /* ==========================================
+           3. 장르 선택 시 실행되는 함수
+           ========================================== */
+        function selectGenre(genreName) {
+            currentGenre = genreName; // 현재 장르 기록
+            
+            // 안내 문구를 '장르 선택됨' 형태로 귀겁게 교체
+            const instruction = document.getElementById("instruction");
+            instruction.innerHTML = `현재 선택된 장르: <strong>${genreName}</strong>`;
+            
+            // 실질적으로 랜덤 음악을 뽑아내는 함수 호출
+            recommendMusic(genreName);
+        }
+
+        /* ==========================================
+           4. 음악 추천 및 화면 업데이트 핵심 함수
+           ========================================== */
+        function recommendMusic(genre) {
+            const playlist = musicData[genre]; // 해당 장르의 음악 목록 배열 가져오기
+            
+            // 만약 플레이리스트가 비어 있거나 없을 경우의 예외 처리
+            if (!playlist || playlist.length === 0) return;
+
+            let selectedSong = null;
+
+            // 중복 방지 로직: 이전 곡과 다른 곡이 나올 때까지 랜덤 선택을 반복 수행
+            // 단, 곡 개수가 1개뿐이라면 무한 루프에 걸릴 수 있으므로 playlist.length > 1 조건 추가
+            if (playlist.length > 1) {
+                do {
+                    const randomIndex = Math.floor(Math.random() * playlist.length);
+                    selectedSong = playlist[randomIndex];
+                } while (lastRecommendedMusic && lastRecommendedMusic.title === selectedSong.title);
+            } else {
+                // 곡이 하나밖에 없다면 선택권 없이 바로 지정
+                selectedSong = playlist[0];
+            }
+
+            // 이번에 선정한 곡을 '이전 추천곡'으로 갱신하여 다음 추천 시 연속 방지
+            lastRecommendedMusic = selectedSong;
+
+            /* --- 화면(UI) 업데이트 --- */
+            const resultWrapper = document.getElementById("resultWrapper");
+            const resultGenreBadge = document.getElementById("resultGenreBadge");
+            const resultTitle = document.getElementById("resultTitle");
+            const resultArtist = document.getElementById("resultArtist");
+            const resultComment = document.getElementById("resultComment");
+
+            // 자연스러운 교체를 위해 잠시 사라지는 느낌을 준 뒤 업데이트 진행
+            resultWrapper.style.opacity = "0";
+            resultWrapper.style.transform = "translateY(15px)";
+
+            // 0.2초 후에 새로운 곡 정보로 글자들을 갱신하고 다시 서서히 등장(Fade-in)시킴
+            setTimeout(() => {
+                // 장르 배지 배경색 변경 (각 장르에 정의된 CSS 변수 활용)
+                const genreColors = {
+                    "힙합": "var(--color-hiphop)",
+                    "케이팝": "var(--color-kpop)",
+                    "팝": "var(--color-pop)",
+                    "락": "var(--color-rock)",
+                    "클래식": "var(--color-classic)",
+                    "트로트": "var(--color-trot)"
+                };
+                
+                resultGenreBadge.style.backgroundColor = genreColors[genre] || "var(--primary)";
+                resultGenreBadge.innerText = genre;
+                
+                // 텍스트 내용 대입
+                resultTitle.innerText = selectedSong.title;
+                resultArtist.innerText = selectedSong.artist;
+                resultComment.innerText = selectedSong.comment;
+
+                // 결과 카드 영역을 숨김 해제하고 부드럽게 보이도록 스타일 적용
+                resultWrapper.classList.add("show");
+                resultWrapper.style.opacity = "1";
+                resultWrapper.style.transform = "translateY(0)";
+            }, 200);
+        }
+    </script>
+</body>
+</html>
